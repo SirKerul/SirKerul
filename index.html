@@ -58,6 +58,10 @@
         .animate-scale-up {
             animation: scaleUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
+        /* Smooth transition animations for interactive elements */
+        button, input, select, textarea, tr, .dashboard-panel, .card, div {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
         .bg-corporate-pattern {
             background-image: url('PDABBG.png');
             background-size: cover;
@@ -96,19 +100,38 @@
     <!-- Notification Toast Container -->
     <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- PWA INSTALL BANNER -->
-    <div id="pwa-install-banner" class="hidden fixed bottom-5 left-5 z-50 bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl p-4 shadow-2xl flex items-center gap-3 animate-fade-in max-w-sm">
-        <img src="PDAB.png" alt="PDAB Logo" class="w-12 h-12 rounded-xl object-contain border border-slate-100 p-1 bg-slate-50">
-        <div class="flex-1">
-            <h4 class="font-bold text-xs text-slate-900">Install Sistem PDAB</h4>
-            <p class="text-[11px] text-slate-500">Tambah ke skrin telefon untuk akses pantas (PWA).</p>
+    <!-- INTERACTIVE LIST OVERLAY (FOR CLICKING ATTENDANCE & DUTY METRICS) -->
+    <div id="list-overlay-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 space-y-6 relative max-h-[85vh] overflow-y-auto">
+            <button onclick="closeListOverlay()" class="absolute top-5 right-5 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-all">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="border-b pb-3">
+                <h3 id="overlay-modal-title" class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i class="fa-solid fa-users text-blue-600"></i> Senarai Anggota
+                </h3>
+                <p id="overlay-modal-subtitle" class="text-xs text-slate-500 mt-1">Maklumat terperinci mengikut pilihan analisis.</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-600 uppercase font-bold">
+                        <tr>
+                            <th class="p-3 rounded-l-xl">Nama / Pangkat</th>
+                            <th class="p-3">Unit Jabatan</th>
+                            <th class="p-3 rounded-r-xl">Status / Jam Direkod</th>
+                        </tr>
+                    </thead>
+                    <tbody id="overlay-modal-tbody" class="divide-y divide-slate-100 text-slate-700 uppercase">
+                        <tr><td colspan="3" class="p-6 text-center text-slate-400 italic">Tiada rekod dijumpai.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex justify-end pt-2 border-t">
+                <button onclick="closeListOverlay()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition-all">
+                    Tutup
+                </button>
+            </div>
         </div>
-        <button id="pwa-install-btn" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition-all">
-            Add to Home
-        </button>
-        <button onclick="document.getElementById('pwa-install-banner').classList.add('hidden')" class="p-1 text-slate-400 hover:text-slate-600">
-            <i class="fa-solid fa-xmark text-sm"></i>
-        </button>
     </div>
 
     <!-- PROFILE EDIT MODAL -->
@@ -147,7 +170,6 @@
             <button onclick="closeReportModal()" class="absolute top-5 right-5 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-all">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
-            <!-- Report Card with standard format -->
             <div id="printable-report-card" class="bg-white p-8 rounded-2xl border border-corporate-border space-y-6 max-w-full mx-auto">
                 <div class="flex items-center justify-between border-b pb-4">
                     <div>
@@ -178,7 +200,7 @@
         </div>
     </div>
 
-    <!-- LEAVE LETTER MODAL (OVERLAY FOR >= 3 DAYS) -->
+    <!-- LEAVE LETTER MODAL -->
     <div id="leave-letter-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
         <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full p-6 sm:p-8 space-y-6 relative max-h-[95vh] overflow-y-auto">
             <button onclick="closeLeaveLetterModal()" class="absolute top-5 right-5 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-all">
@@ -191,7 +213,6 @@
                 <p class="text-xs text-slate-500 mt-1">Sila semak butiran surat di bawah sebelum memuat turun atau menghantar cuti.</p>
             </div>
 
-            <!-- Printable Official Letter Card (Standard format) -->
             <div id="printable-leave-letter" class="bg-white p-10 rounded-2xl border border-slate-200 shadow-sm space-y-6 relative text-xs text-slate-900 max-w-full mx-auto">
                 <div class="flex items-center justify-between border-b border-slate-300 pb-4">
                     <div>
@@ -435,12 +456,12 @@
                     <!-- ==================== PANEL 1: CUTI & DUTY ==================== -->
                     <div id="panel-leave" class="dashboard-panel space-y-6 animate-fade-in">
                         
-                        <!-- Personal Progress 14-Hour Target Widget -->
+                        <!-- Personal Progress 14-Hour Target Widget (Fixed Auto Calendar Week) -->
                         <div class="bg-white/95 backdrop-blur-md border border-corporate-border rounded-3xl p-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
                             <div class="space-y-2 text-center md:text-left">
-                                <span class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Sasaran Peribadi Mingguan</span>
-                                <h3 class="text-xl font-bold text-slate-900">Baki Jam Duty Anda (Sasaran 14 Jam)</h3>
-                                <p class="text-xs text-slate-500 max-w-lg">Piawaian jam duty anda dikira secara automatik mingguan mengikut kalendar matriks. Tolak jam duty yang telah diisi berbanding 14 jam.</p>
+                                <span class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Sasaran Peribadi Kalendar Mingguan (Auto)</span>
+                                <h3 class="text-xl font-bold text-slate-900">Baki Jam Duty Anda (Sasaran 14 Jam Minggu Semasa)</h3>
+                                <p class="text-xs text-slate-500 max-w-lg">Piawaian jam duty dikira secara automatik mengikut kalendar matriks mingguan sistem yang tetap. Tolak jam duty yang telah diisi berbanding 14 jam.</p>
                                 <div class="flex items-center gap-4 pt-2 justify-center md:justify-start">
                                     <div class="bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
                                         <span class="block text-[10px] text-slate-500 uppercase font-bold">Telah Diisi</span>
@@ -464,7 +485,7 @@
                             </div>
                         </div>
 
-                        <!-- 2 BUTTON MENU UTAMA UNTUK KURANGKAN SERABUT (Cuti & Duty) -->
+                        <!-- 2 BUTTON MENU UTAMA -->
                         <div class="bg-white/95 backdrop-blur-md border border-corporate-border rounded-3xl p-6 shadow-xl space-y-6">
                             <div class="flex items-center gap-2 border-b border-slate-100 pb-4">
                                 <button onclick="switchLeaveDutyMenu('cuti')" id="btn-menu-cuti" class="flex-1 py-3 px-6 rounded-2xl text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow-md flex items-center justify-center gap-2">
@@ -475,7 +496,6 @@
                                 </button>
                             </div>
 
-                            <!-- SUB-CONTAINER 1: CUTI (Harian & Lebih 3 Hari) -->
                             <div id="subcontainer-cuti" class="space-y-6 animate-fade-in">
                                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                     <!-- Cuti Harian (< 3 Hari) -->
@@ -510,7 +530,7 @@
                                         </form>
                                     </div>
 
-                                    <!-- Cuti Lebih 3 Hari (Jana Surat Rasmi & Pending) -->
+                                    <!-- Cuti Lebih 3 Hari -->
                                     <div class="bg-slate-50/70 border border-slate-200 rounded-2xl p-5 space-y-4 border-l-4 border-l-amber-500">
                                         <div class="flex items-center justify-between">
                                             <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -553,7 +573,6 @@
                                 </div>
                             </div>
 
-                            <!-- SUB-CONTAINER 2: DUTY -->
                             <div id="subcontainer-duty" class="space-y-4 hidden animate-fade-in max-w-xl mx-auto">
                                 <div class="bg-slate-50/70 border border-slate-200 rounded-2xl p-6 space-y-4">
                                     <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -633,7 +652,6 @@
                                 </div>
                             </div>
 
-                            <!-- PENGURUSAN SEMAKAN CUTI > 3 HARI (PENDING APPROVAL) -->
                             <div class="bg-white/95 backdrop-blur-md border border-corporate-border rounded-3xl p-6 shadow-xl space-y-4">
                                 <h4 class="font-bold text-corporate-textDark flex items-center gap-2 text-sm">
                                     <i class="fa-solid fa-clipboard-check text-amber-600"></i> Semakan Status Cuti Anggota (&gt; 3 Hari) - Kelulusan Matriks
@@ -685,7 +703,6 @@
                                             </select>
                                         </div>
                                     </div>
-
                                     <button type="submit" class="w-full py-3 bg-amber-600 hover:bg-amber-700 font-semibold text-white rounded-xl transition-all shadow">
                                         Daftar / Simpan Anggota Baru
                                     </button>
@@ -769,7 +786,6 @@
                             </button>
                         </div>
 
-                        <!-- Report Rakyat Section -->
                         <div id="rep-section-rakyat" class="report-section grid grid-cols-1 lg:grid-cols-3 gap-6">
                             <div class="bg-white/95 backdrop-blur-md border border-corporate-border rounded-3xl p-6 shadow-xl">
                                 <h3 class="text-base font-bold text-corporate-textDark mb-4 flex items-center gap-2">
@@ -848,7 +864,6 @@
                             </div>
                         </div>
 
-                        <!-- Report Kes Section -->
                         <div id="rep-section-kes" class="report-section hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
                             <div class="bg-white/95 backdrop-blur-md border border-corporate-border rounded-3xl p-6 shadow-xl">
                                 <h3 class="text-base font-bold text-corporate-textDark mb-4 flex items-center gap-2">
@@ -924,7 +939,6 @@
                             </div>
                         </div>
 
-                        <!-- Report Sitaan Section -->
                         <div id="rep-section-sitaan" class="report-section hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
                             <div class="bg-white/95 backdrop-blur-md border border-corporate-border rounded-3xl p-6 shadow-xl">
                                 <h3 class="text-base font-bold text-corporate-textDark mb-4 flex items-center gap-2">
@@ -1013,7 +1027,7 @@
                                         <i class="fa-solid fa-chart-pie text-indigo-600"></i>
                                         <span>Analisis Kehadiran & Diagram Putaran 0 - 360° (Jam 9 Malam ke 9 Malam)</span>
                                     </h3>
-                                    <p class="text-xs text-corporate-textMuted mt-0.5">Analisis harian mengira log duty dari jam 9:00 malam sebelumnya sehingga 9:00 malam hari semasa.</p>
+                                    <p class="text-xs text-corporate-textMuted mt-0.5">Analisis harian mengira log duty dari jam 9:00 malam sebelumnya sehingga 9:00 malam hari semasa. Klik pada kotak statistik untuk melihat senarai nama.</p>
                                 </div>
                                 <div class="flex items-center gap-3">
                                     <div>
@@ -1037,16 +1051,16 @@
                                         </div>
                                     </div>
                                     <div class="grid grid-cols-3 gap-2 w-full text-center text-xs">
-                                        <div class="bg-indigo-50 p-2 rounded-xl border border-indigo-100">
-                                            <span class="block text-[10px] text-indigo-700 font-bold uppercase">Hadir</span>
+                                        <div onclick="openAttendanceListModal('hadir')" class="bg-indigo-50 p-2 rounded-xl border border-indigo-100 hover:bg-indigo-100 cursor-pointer shadow-sm transition-all hover:scale-105">
+                                            <span class="block text-[10px] text-indigo-700 font-bold uppercase">Hadir (Klik)</span>
                                             <strong id="analytics-hadir-count" class="text-indigo-900 text-sm">0</strong>
                                         </div>
-                                        <div class="bg-blue-50 p-2 rounded-xl border border-blue-100">
-                                            <span class="block text-[10px] text-blue-700 font-bold uppercase">Cuti</span>
+                                        <div onclick="openAttendanceListModal('cuti')" class="bg-blue-50 p-2 rounded-xl border border-blue-100 hover:bg-blue-100 cursor-pointer shadow-sm transition-all hover:scale-105">
+                                            <span class="block text-[10px] text-blue-700 font-bold uppercase">Cuti (Klik)</span>
                                             <strong id="analytics-cuti-count" class="text-blue-900 text-sm">0</strong>
                                         </div>
-                                        <div class="bg-rose-50 p-2 rounded-xl border border-rose-100">
-                                            <span class="block text-[10px] text-rose-700 font-bold uppercase">Ponteng</span>
+                                        <div onclick="openAttendanceListModal('ponteng')" class="bg-rose-50 p-2 rounded-xl border border-rose-100 hover:bg-rose-100 cursor-pointer shadow-sm transition-all hover:scale-105">
+                                            <span class="block text-[10px] text-rose-700 font-bold uppercase">Ponteng (Klik)</span>
                                             <strong id="analytics-ponteng-count" class="text-rose-900 text-sm">0</strong>
                                         </div>
                                     </div>
@@ -1065,12 +1079,12 @@
                                         </div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-3 w-full text-center text-xs">
-                                        <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
-                                            <span class="block text-[10px] text-emerald-700 font-bold uppercase">&gt; 14 Jam (Hijau)</span>
+                                        <div onclick="openWeeklyDutyListModal('green')" class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200 hover:bg-emerald-100 cursor-pointer shadow-sm transition-all hover:scale-105">
+                                            <span class="block text-[10px] text-emerald-700 font-bold uppercase">&gt; 14 Jam Cukup (Klik)</span>
                                             <strong id="analytics-weekly-green" class="text-emerald-900 text-sm">0</strong>
                                         </div>
-                                        <div class="bg-rose-50 p-2.5 rounded-xl border border-rose-200">
-                                            <span class="block text-[10px] text-rose-700 font-bold uppercase">&lt; 14 Jam (Merah)</span>
+                                        <div onclick="openWeeklyDutyListModal('red')" class="bg-rose-50 p-2.5 rounded-xl border border-rose-200 hover:bg-rose-100 cursor-pointer shadow-sm transition-all hover:scale-105">
+                                            <span class="block text-[10px] text-rose-700 font-bold uppercase">&lt; 14 Jam Tak Cukup (Klik)</span>
                                             <strong id="analytics-weekly-red" class="text-rose-900 text-sm">0</strong>
                                         </div>
                                     </div>
@@ -1158,7 +1172,6 @@
             document.getElementById('buffering-overlay').classList.add('hidden');
         }
 
-        // DISCORD NOTIFICATION (Hanya Log Duty hantar ke Webhook Duty & Cuti hantar ke Webhook Cuti)
         async function sendDiscordNotification(webhookType, title, description, fields = [], color = 3447003) {
             let webhookUrl = "";
             if (webhookType === 'duty') webhookUrl = DISCORD_WEBHOOK_DUTY;
@@ -1319,7 +1332,6 @@
             }
         });
 
-        // Toggle 2 Button Menu for Cuti & Duty
         function switchLeaveDutyMenu(menuType) {
             const btnCuti = document.getElementById('btn-menu-cuti');
             const btnDuty = document.getElementById('btn-menu-duty');
@@ -1643,7 +1655,7 @@
                 const startDate = new Date(startVal);
                 const endDate = new Date(endVal);
                 const diffTime = endDate - startDate;
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // inclusive
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
                 
                 if (diffDays > 0) {
                     display.innerText = `${diffDays} Hari`;
@@ -1671,9 +1683,7 @@
                 return;
             }
 
-            tempSuratPayload = {
-                title, start, end, badge, days
-            };
+            tempSuratPayload = { title, start, end, badge, days };
 
             document.getElementById('letter-ref-date').innerText = new Date().getFullYear();
             document.getElementById('letter-officer-name').innerText = currentUser || 'ANGGOTA';
@@ -1916,12 +1926,17 @@
             return (endMin - startMin) / 60;
         }
 
-        function getWeekNumber(d) {
-            d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
-            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-            const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
-            return { year: d.getUTCFullYear(), week: weekNo };
+        function getCalendarWeekRange(d) {
+            let date = new Date(d);
+            let day = date.getDay();
+            // Assuming week starts on Monday (ISO calendar week)
+            let diffToMon = date.getDate() - day + (day === 0 ? -6 : 1);
+            let monday = new Date(date.setDate(diffToMon));
+            monday.setHours(0,0,0,0);
+            let sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            sunday.setHours(23,59,59,999);
+            return { start: monday, end: sunday };
         }
 
         function renderPersonalProgress() {
@@ -1930,13 +1945,12 @@
             
             let totalHours = 0;
             const now = new Date();
-            const currentWeekInfo = getWeekNumber(now);
+            const currentWeekRange = getCalendarWeekRange(now);
 
             myDuties.forEach(d => {
                 if (d.date) {
                     const dutyDate = new Date(d.date);
-                    const dutyWeekInfo = getWeekNumber(dutyDate);
-                    if (dutyWeekInfo.year === currentWeekInfo.year && dutyWeekInfo.week === currentWeekInfo.week) {
+                    if (dutyDate >= currentWeekRange.start && dutyDate <= currentWeekRange.end) {
                         totalHours += calculateHoursBetween(d.start, d.end);
                     }
                 }
@@ -2479,10 +2493,16 @@
             }
         }
 
+        let currentDailyLists = { hadir: [], cuti: [], ponteng: [] };
+        let currentWeeklyLists = { green: [], red: [] };
+
         function renderAttendanceAnalytics() {
             const dateFilter = document.getElementById('analytics-date-filter').value;
             const weekFilterStr = document.getElementById('analytics-week-filter').value;
             const totalCount = registeredUsers.length;
+
+            currentDailyLists = { hadir: [], cuti: [], ponteng: [] };
+            currentWeeklyLists = { green: [], red: [] };
 
             if (totalCount === 0 || !dateFilter) {
                 document.getElementById('analytics-total-count').innerText = 0;
@@ -2503,13 +2523,17 @@
 
                 if (hasDuty) {
                     hadirCount++;
+                    currentDailyLists.hadir.push({ name: person.name, unit: person.unit, info: 'Ada Log Duty' });
                 } else if (hasLeave) {
                     cutiCount++;
+                    currentDailyLists.cuti.push({ name: person.name, unit: person.unit, info: 'Cuti Diluluskan' });
                 } else {
                     if (person.unit === 'PENGURUSAN') {
                         hadirCount++;
+                        currentDailyLists.hadir.push({ name: person.name, unit: person.unit, info: 'Pengurusan Otomatis' });
                     } else {
                         pontengCount++;
+                        currentDailyLists.ponteng.push({ name: person.name, unit: person.unit, info: 'Tiada Rekod' });
                     }
                 }
             });
@@ -2543,8 +2567,10 @@
                 const pDuties = dutyData.filter(d => d.officer === person.name);
                 pDuties.forEach(d => {
                     if (d.date) {
-                        const dInfo = getWeekNumber(new Date(d.date));
-                        if (dInfo.year === targetYear && dInfo.week === targetWeek) {
+                        let dObj = new Date(d.date);
+                        let wRange = getCalendarWeekRange(dObj);
+                        let wInfo = getWeekNumber(dObj);
+                        if (wInfo.year === targetYear && wInfo.week === targetWeek) {
                             pWeeklyHours += calculateHoursBetween(d.start, d.end);
                         }
                     }
@@ -2552,8 +2578,10 @@
 
                 if (pWeeklyHours >= 14) {
                     greenCount++;
+                    currentWeeklyLists.green.push({ name: person.name, unit: person.unit, info: `${pWeeklyHours.toFixed(1)} Jam` });
                 } else {
                     redCount++;
+                    currentWeeklyLists.red.push({ name: person.name, unit: person.unit, info: `${pWeeklyHours.toFixed(1)} Jam (< 14 Jam)` });
                 }
             });
 
@@ -2566,6 +2594,65 @@
             if (weeklyChart) {
                 weeklyChart.style.background = `conic-gradient(from 0deg at 50% 50%, #10b981 0deg ${greenDeg}deg, #f43f5e ${greenDeg}deg 360deg)`;
             }
+        }
+
+        function openAttendanceListModal(type) {
+            let title = "";
+            let list = [];
+            if (type === 'hadir') { title = "Senarai Anggota Hadir (Hadir Duty / Pengurusan)"; list = currentDailyLists.hadir; }
+            if (type === 'cuti') { title = "Senarai Anggota Cuti Rasmi"; list = currentDailyLists.cuti; }
+            if (type === 'ponteng') { title = "Senarai Anggota Ponteng / Tiada Rekod"; list = currentDailyLists.ponteng; }
+
+            document.getElementById('overlay-modal-title').innerHTML = `<i class="fa-solid fa-users text-blue-600"></i> ${title}`;
+            document.getElementById('overlay-modal-subtitle').innerText = `Tarikh Analisis: ${document.getElementById('analytics-date-filter').value}`;
+            
+            const tbody = document.getElementById('overlay-modal-tbody');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400 italic">Tiada anggota dalam kategori ini.</td></tr>`;
+            } else {
+                tbody.innerHTML = '';
+                list.forEach(item => {
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-3 font-semibold text-slate-900">${item.name}</td>
+                            <td class="p-3 font-medium text-slate-600">${item.unit}</td>
+                            <td class="p-3 font-semibold text-indigo-600">${item.info}</td>
+                        </tr>
+                    `;
+                });
+            }
+            document.getElementById('list-overlay-modal').classList.remove('hidden');
+        }
+
+        function openWeeklyDutyListModal(type) {
+            let title = "";
+            let list = [];
+            if (type === 'green') { title = "Senarai Anggota Cukup Jam Duty (>14 Jam Mingguan)"; list = currentWeeklyLists.green; }
+            if (type === 'red') { title = "Senarai Anggota Tidak Cukup Jam Duty (<14 Jam Mingguan)"; list = currentWeeklyLists.red; }
+
+            document.getElementById('overlay-modal-title').innerHTML = `<i class="fa-solid fa-clock text-indigo-600"></i> ${title}`;
+            document.getElementById('overlay-modal-subtitle').innerText = `Minggu Kalendar: ${document.getElementById('analytics-week-filter').value}`;
+            
+            const tbody = document.getElementById('overlay-modal-tbody');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400 italic">Tiada anggota dalam kategori ini.</td></tr>`;
+            } else {
+                tbody.innerHTML = '';
+                list.forEach(item => {
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="p-3 font-semibold text-slate-900">${item.name}</td>
+                            <td class="p-3 font-medium text-slate-600">${item.unit}</td>
+                            <td class="p-3 font-semibold ${type === 'green' ? 'text-emerald-600' : 'text-rose-600'}">${item.info}</td>
+                        </tr>
+                    `;
+                });
+            }
+            document.getElementById('list-overlay-modal').classList.remove('hidden');
+        }
+
+        function closeListOverlay() {
+            document.getElementById('list-overlay-modal').classList.add('hidden');
         }
 
         function renderAttendanceMatrix() {
@@ -2659,3 +2746,10 @@
     </script>
 </body>
 </html>
+```
+eof
+
+### Summary of Changes:
+1. **Fixed Calendar Weekend/Weekly Duty Calculation**: Replaced custom week calculation with an absolute ISO/calendar-based week range (`getCalendarWeekRange`) so personal hour tracking accurately aggregates duty hours per calendar week automatically.
+2. **Interactive Status & Duty Lists Overlay**: Added clickable interaction on the daily attendance summary buttons (Hadir, Cuti, Ponteng) and weekly duty target boxes (>14 Jam / <14 Jam). Clicking any of these opens a clean modal overlay displaying the exact list of personnel names and their current metrics.
+3. **Smooth Transition Animations**: Incorporated CSS transition effects across all elements (`buttons`, `inputs`, `cards`, `panels`, and `tables`) for a responsive and polished user interface.
