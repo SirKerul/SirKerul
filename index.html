@@ -102,7 +102,7 @@
 
     <!-- INTERACTIVE LIST OVERLAY (FOR CLICKING ATTENDANCE & DUTY METRICS) -->
     <div id="list-overlay-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 space-y-6 relative max-h-[85vh] overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 relative max-h-[85vh] overflow-y-auto">
             <button onclick="closeListOverlay()" class="absolute top-5 right-5 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-all">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
@@ -456,32 +456,71 @@
                     <!-- ==================== PANEL 1: CUTI & DUTY ==================== -->
                     <div id="panel-leave" class="dashboard-panel space-y-6 animate-fade-in">
                         
-                        <!-- Personal Progress 14-Hour Target Widget (Fixed Auto Calendar Week) -->
-                        <div class="bg-white/95 backdrop-blur-md border border-corporate-border rounded-3xl p-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-                            <div class="space-y-2 text-center md:text-left">
-                                <span class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Sasaran Peribadi Kalendar Mingguan (Auto)</span>
-                                <h3 class="text-xl font-bold text-slate-900">Baki Jam Duty Anda (Sasaran 14 Jam Minggu Semasa)</h3>
-                                <p class="text-xs text-slate-500 max-w-lg">Piawaian jam duty dikira secara automatik mengikut kalendar matriks mingguan sistem yang tetap. Tolak jam duty yang telah diisi berbanding 14 jam.</p>
-                                <div class="flex items-center gap-4 pt-2 justify-center md:justify-start">
-                                    <div class="bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
-                                        <span class="block text-[10px] text-slate-500 uppercase font-bold">Telah Diisi</span>
-                                        <strong id="personal-logged-hours" class="text-indigo-600 text-base">0 Jam</strong>
+                        <!-- Personal Progress 14-Hour Target Widget (Selectable Calendar Week) -->
+                        <div class="bg-white/95 backdrop-blur-md border border-corporate-border rounded-3xl p-6 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6">
+                            <div class="space-y-3 text-center lg:text-left flex-1">
+                                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+                                    <span class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        <i class="fa-solid fa-calendar-week mr-1"></i> Analisis Duty Peribadi Mengikut Minggu
+                                    </span>
+                                    <span id="personal-week-range-label" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                        Memuatkan julat tarikh minggu...
+                                    </span>
+                                </div>
+
+                                <h3 class="text-xl font-bold text-slate-900">Analisis Jam Duty Peribadi (Sasaran 14 Jam / Minggu)</h3>
+                                <p class="text-xs text-slate-500 max-w-xl">
+                                    Pilih minggu kalendar untuk menyemak jumlah jam log duty yang telah diisi bagi minggu tersebut. Lebihan daripada 14 jam akan dikira sebagai jam lebihan mingguan.
+                                </p>
+
+                                <!-- Kawalan Pilihan Minggu -->
+                                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1">
+                                    <button type="button" onclick="shiftPersonalWeek(-1)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 flex items-center gap-1" title="Minggu Sebelumnya">
+                                        <i class="fa-solid fa-chevron-left"></i> Minggu Lepas
+                                    </button>
+                                    <div class="flex items-center gap-2 bg-indigo-50/70 border border-indigo-200 px-3 py-1.5 rounded-xl">
+                                        <label for="personal-week-filter" class="text-[11px] font-bold uppercase text-indigo-800">Pilih Minggu:</label>
+                                        <input type="week" id="personal-week-filter" onchange="renderPersonalProgress()" class="p-1 bg-white border border-indigo-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                     </div>
-                                    <div class="bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
+                                    <button type="button" onclick="resetPersonalWeekToCurrent()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm">
+                                        Minggu Semasa
+                                    </button>
+                                    <button type="button" onclick="shiftPersonalWeek(1)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 flex items-center gap-1" title="Minggu Seterusnya">
+                                        Minggu Depan <i class="fa-solid fa-chevron-right"></i>
+                                    </button>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-3 pt-2 justify-center lg:justify-start">
+                                    <div class="bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 min-w-[125px]">
+                                        <span class="block text-[10px] text-slate-500 uppercase font-bold">Telah Diisi</span>
+                                        <strong id="personal-logged-hours" class="text-indigo-600 text-base">0.0 Jam</strong>
+                                    </div>
+                                    <div class="bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 min-w-[125px]">
                                         <span class="block text-[10px] text-slate-500 uppercase font-bold">Baki Diperlukan</span>
-                                        <strong id="personal-remaining-hours" class="text-rose-600 text-base">14 Jam</strong>
+                                        <strong id="personal-remaining-hours" class="text-rose-600 text-base">14.0 Jam</strong>
+                                    </div>
+                                    <div id="personal-overtime-card" class="bg-emerald-50/70 px-4 py-2.5 rounded-xl border border-emerald-200 min-w-[135px]">
+                                        <span class="block text-[10px] text-emerald-700 uppercase font-bold">Lebihan (&gt;14 Jam)</span>
+                                        <strong id="personal-overtime-hours" class="text-emerald-700 text-base">+0.0 Jam</strong>
+                                    </div>
+                                    <div class="bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 min-w-[115px]">
+                                        <span class="block text-[10px] text-slate-500 uppercase font-bold">Sesi Log Minggu Ini</span>
+                                        <strong id="personal-week-sessions" class="text-slate-800 text-base">0 Sesi</strong>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="flex justify-center">
+                            <div class="flex flex-col items-center justify-center gap-2">
                                 <div class="circular-progress shadow-inner transition-all duration-700" id="personal-progress-ring" style="background: conic-gradient(from 0deg at 50% 50%, #4f46e5 0deg 0deg, #e2e8f0 0deg 360deg);">
                                     <div class="absolute w-32 h-32 bg-white rounded-full flex flex-col items-center justify-center shadow">
-                                        <span class="text-[10px] text-slate-500 font-semibold uppercase">Baki Jam</span>
+                                        <span id="personal-ring-label" class="text-[10px] text-slate-500 font-semibold uppercase">Baki Jam</span>
                                         <span id="personal-ring-text" class="text-2xl font-bold text-indigo-900">14.0</span>
-                                        <span class="text-[10px] text-slate-400">Jam Lagi</span>
+                                        <span id="personal-ring-sub" class="text-[10px] text-slate-400">Jam Lagi</span>
                                     </div>
                                 </div>
+                                <span id="personal-target-badge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                    Sasaran: 14.0 Jam / Minggu
+                                </span>
                             </div>
                         </div>
 
@@ -594,7 +633,7 @@
                                             </div>
                                         </div>
                                         <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 font-semibold text-white rounded-xl shadow transition-all">
-                                            Simpan Rekod Duty & Kemaskini Matrix
+                                            Simpan Rekod Duty & Sync Discord
                                         </button>
                                     </form>
                                 </div>
@@ -1027,21 +1066,22 @@
                                         <i class="fa-solid fa-chart-pie text-indigo-600"></i>
                                         <span>Analisis Kehadiran & Diagram Putaran 0 - 360° (Jam 9 Malam ke 9 Malam)</span>
                                     </h3>
-                                    <p class="text-xs text-corporate-textMuted mt-0.5">Analisis harian mengira log duty dari jam 9:00 malam sebelumnya sehingga 9:00 malam hari semasa. Klik pada kotak statistik untuk melihat senarai nama.</p>
+                                    <p class="text-xs text-corporate-textMuted mt-0.5">Analisis harian mengira log duty dari jam 9:00 malam sebelumnya sehingga 9:00 malam hari semasa. Analisis mingguan mengira jumlah 14 jam beserta jam lebihan.</p>
                                 </div>
                                 <div class="flex items-center gap-3">
                                     <div>
                                         <label class="block text-[10px] uppercase font-bold text-slate-500 mb-0.5">Pilih Tarikh Analisis</label>
                                         <input type="date" id="analytics-date-filter" onchange="renderAttendanceAnalytics()" class="p-2 bg-slate-50 border border-corporate-border rounded-xl text-xs font-bold text-slate-900">
                                     </div>
-                                    <button onclick="toggleCardCollapse('analytics-charts-body', this)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
+                                    <button onclick="toggleCardCollapse('analytics-charts-body', this)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all self-end">
                                         <i class="fa-solid fa-chevron-up text-xs"></i> <span>Minimize</span>
                                     </button>
                                 </div>
                             </div>
 
-                            <div id="analytics-charts-body" class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center py-4 transition-all">
-                                <div class="flex flex-col items-center p-4 bg-slate-50/80 rounded-2xl border border-slate-200">
+                            <div id="analytics-charts-body" class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch py-2 transition-all">
+                                <!-- Carta Status Harian -->
+                                <div class="flex flex-col items-center justify-between p-5 bg-slate-50/80 rounded-2xl border border-slate-200">
                                     <span class="text-xs font-bold uppercase text-slate-700 mb-3">Carta Status Harian (9PM - 9PM)</span>
                                     <div class="circular-progress shadow-inner transition-all duration-700 mb-4" id="attendance-pie-chart" style="background: conic-gradient(from 0deg at 50% 50%, #2563eb 0deg 360deg);">
                                         <div class="absolute w-32 h-32 bg-white rounded-full flex flex-col items-center justify-center shadow">
@@ -1066,21 +1106,39 @@
                                     </div>
                                 </div>
 
-                                <div class="flex flex-col items-center p-4 bg-slate-50/80 rounded-2xl border border-slate-200">
-                                    <div class="flex items-center justify-between w-full mb-3">
-                                        <span class="text-xs font-bold uppercase text-slate-700">Analisis Mingguan (Sasaran 14 Jam)</span>
-                                        <input type="week" id="analytics-week-filter" onchange="renderAttendanceAnalytics()" class="p-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900">
+                                <!-- Analisis Mingguan (Sasaran 14 Jam + Lebihan Dikira) -->
+                                <div class="flex flex-col items-center justify-between p-5 bg-slate-50/80 rounded-2xl border border-slate-200">
+                                    <div class="flex flex-wrap items-center justify-between w-full gap-2 mb-2">
+                                        <div>
+                                            <span class="text-xs font-bold uppercase text-slate-700 block">Analisis Mingguan (Sasaran 14 Jam)</span>
+                                            <span id="analytics-week-range-label" class="text-[10px] text-slate-500 font-medium">Julat tarikh minggu</span>
+                                        </div>
+                                        <input type="week" id="analytics-week-filter" onchange="renderAttendanceAnalytics()" class="p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900">
                                     </div>
-                                    <div class="circular-progress shadow-inner transition-all duration-700 mb-4" id="weekly-duty-pie-chart" style="background: conic-gradient(from 0deg at 50% 50%, #10b981 0deg 360deg);">
+
+                                    <div class="circular-progress shadow-inner transition-all duration-700 my-2" id="weekly-duty-pie-chart" style="background: conic-gradient(from 0deg at 50% 50%, #10b981 0deg 360deg);">
                                         <div class="absolute w-32 h-32 bg-white rounded-full flex flex-col items-center justify-center shadow">
-                                            <span class="text-[10px] text-slate-500 font-semibold uppercase">Capai &gt;14 Jam</span>
+                                            <span class="text-[10px] text-slate-500 font-semibold uppercase">Capai &ge;14 Jam</span>
                                             <span id="analytics-weekly-achieved" class="text-xl font-bold text-emerald-600">0</span>
                                             <span class="text-[10px] text-slate-400">Anggota</span>
                                         </div>
                                     </div>
+
+                                    <!-- Ringkasan Jumlah Jam & Lebihan > 14 Jam -->
+                                    <div class="grid grid-cols-2 gap-2 w-full text-center text-xs mb-2">
+                                        <div class="bg-white p-2 rounded-xl border border-slate-200">
+                                            <span class="block text-[10px] text-slate-500 font-bold uppercase">Jumlah Jam Pasukan</span>
+                                            <strong id="analytics-weekly-total-hours" class="text-indigo-700 text-sm">0.0 Jam</strong>
+                                        </div>
+                                        <div class="bg-white p-2 rounded-xl border border-emerald-200">
+                                            <span class="block text-[10px] text-emerald-700 font-bold uppercase">Jumlah Lebihan (&gt;14 Jam)</span>
+                                            <strong id="analytics-weekly-overtime-hours" class="text-emerald-700 text-sm">+0.0 Jam</strong>
+                                        </div>
+                                    </div>
+
                                     <div class="grid grid-cols-2 gap-3 w-full text-center text-xs">
                                         <div onclick="openWeeklyDutyListModal('green')" class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200 hover:bg-emerald-100 cursor-pointer shadow-sm transition-all hover:scale-105">
-                                            <span class="block text-[10px] text-emerald-700 font-bold uppercase">&gt; 14 Jam Cukup (Klik)</span>
+                                            <span class="block text-[10px] text-emerald-700 font-bold uppercase">&ge; 14 Jam Cukup / Lebih (Klik)</span>
                                             <strong id="analytics-weekly-green" class="text-emerald-900 text-sm">0</strong>
                                         </div>
                                         <div onclick="openWeeklyDutyListModal('red')" class="bg-rose-50 p-2.5 rounded-xl border border-rose-200 hover:bg-rose-100 cursor-pointer shadow-sm transition-all hover:scale-105">
@@ -1147,7 +1205,7 @@
 
     <!-- JavaScript Logic -->
     <script>
-        const FIREBASE_URL = "https://pdab-95a1a-default-rtdb.asia-southeast1.firebasedatabase.app/";
+        const FIREBASE_URL = "https://pdab-95a1a-default-rtdb.asia-southeast1.firebasedatabase.app";
         const DISCORD_WEBHOOK_DUTY = "https://discord.com/api/webhooks/1571049690613547041/kjHUJ_8dEDru-ncqNXxD79uynge3Gjo4T9qbNjNoLM7enVzMzBc37CGwSplKWDvkCH8V";
         const DISCORD_WEBHOOK_LEAVE = "https://discord.com/api/webhooks/1571050614215934002/K5qMQ3WOd5H7BxqgYmclGMc8f20JAU3vUfVtxIgAKUXXYfgNehFpPsMvbJrwcMC47_Xn";
 
@@ -1172,29 +1230,86 @@
             document.getElementById('buffering-overlay').classList.add('hidden');
         }
 
+        function toggleCardCollapse(targetId, btn) {
+            const target = document.getElementById(targetId);
+            if (!target) return;
+            const isHidden = target.classList.toggle('hidden');
+            if (btn) {
+                btn.innerHTML = isHidden
+                    ? `<i class="fa-solid fa-chevron-down text-xs"></i> <span>Expand</span>`
+                    : `<i class="fa-solid fa-chevron-up text-xs"></i> <span>Minimize</span>`;
+            }
+        }
+
+        // ==================== DISCORD WEBHOOK (HTML ONLY) & FIREBASE SYNC ====================
         async function sendDiscordNotification(webhookType, title, description, fields = [], color = 3447003) {
             let webhookUrl = "";
             if (webhookType === 'duty') webhookUrl = DISCORD_WEBHOOK_DUTY;
             if (webhookType === 'leave') webhookUrl = DISCORD_WEBHOOK_LEAVE;
 
-            if (!webhookUrl) return;
-            const embed = {
-                title: `🛡️ [PDAB SYSTEM] - ${title}`,
-                description: description,
-                color: color,
-                fields: fields,
-                timestamp: new Date().toISOString(),
-                footer: { text: "Sistem Dashboard Korporat PDAB 2026" }
+            if (!webhookUrl) {
+                return { success: false, error: "URL Webhook kosong." };
+            }
+
+            // Sanitize embed fields so Discord never rejects empty strings with HTTP 400
+            const sanitizedFields = (fields || []).map(f => ({
+                name: String(f.name || 'Maklumat').trim().substring(0, 256) || 'Maklumat',
+                value: String(f.value || '-').trim().substring(0, 1024) || '-',
+                inline: Boolean(f.inline)
+            }));
+
+            const safeTitle = `🛡️ [PDAB SYSTEM] - ${String(title || 'Notifikasi').trim()}`.substring(0, 256);
+            const safeDescription = String(description || 'Kemaskini sistem PDAB.').trim().substring(0, 4096);
+
+            const payload = {
+                username: "PDAB SYSTEM",
+                content: `**${safeTitle}**`,
+                embeds: [
+                    {
+                        title: safeTitle,
+                        description: safeDescription,
+                        color: color,
+                        fields: sanitizedFields,
+                        timestamp: new Date().toISOString(),
+                        footer: { text: "Sistem Dashboard Korporat PDAB 2026" }
+                    }
+                ]
             };
 
+            // Primary attempt: Standard JSON POST
             try {
-                await fetch(webhookUrl, {
+                const response = await fetch(webhookUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ embeds: [embed] })
+                    body: JSON.stringify(payload)
                 });
-            } catch (err) {
-                console.error("Gagal menghantar notifikasi Discord:", err);
+
+                if (response.ok) {
+                    return { success: true, method: 'json' };
+                } else {
+                    const errBody = await response.text().catch(() => '');
+                    console.warn(`Discord Webhook HTTP ${response.status}:`, errBody);
+                    return {
+                        success: false,
+                        error: `Discord HTTP ${response.status} (Semak URL/Token Webhook dalam kod HTML)`
+                    };
+                }
+            } catch (corsOrNetworkErr) {
+                // Fallback attempt: Multipart FormData (payload_json) with no-cors to bypass browser CORS preflight blocks
+                console.warn("JSON fetch disekat CORS/Rangkaian, mencuba fallback FormData payload_json:", corsOrNetworkErr);
+                try {
+                    const formData = new FormData();
+                    formData.append('payload_json', JSON.stringify(payload));
+                    await fetch(webhookUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        body: formData
+                    });
+                    return { success: true, method: 'formdata-nocors' };
+                } catch (fallbackErr) {
+                    console.error("Gagal menghantar notifikasi Discord (Fallback):", fallbackErr);
+                    return { success: false, error: fallbackErr.message || "Ralat sambungan rangkaian ke Discord." };
+                }
             }
         }
 
@@ -1210,11 +1325,14 @@
             };
 
             try {
-                await fetch(`${FIREBASE_URL}/pdab_data.json`, {
+                const res = await fetch(`${FIREBASE_URL}/pdab_data.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
+                if (!res.ok) {
+                    console.error("Firebase PUT error status:", res.status);
+                }
             } catch (error) {
                 console.error("Gagal menyimpan ke Firebase:", error);
             } finally {
@@ -1249,6 +1367,9 @@
             if (type === 'error') {
                 bgClass = 'bg-white border-rose-200 text-rose-800 shadow-xl';
                 icon = 'fa-circle-exclamation text-rose-600';
+            } else if (type === 'warning') {
+                bgClass = 'bg-white border-amber-200 text-amber-800 shadow-xl';
+                icon = 'fa-triangle-exclamation text-amber-600';
             }
 
             toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border ${bgClass} backdrop-blur-md animate-fade-in text-sm font-semibold max-w-sm`;
@@ -1260,7 +1381,7 @@
                 toast.style.transform = 'translateY(-10px)';
                 toast.style.transition = 'all 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, 3500);
         }
 
         function populateLoginUsernames() {
@@ -1291,19 +1412,49 @@
             }
         }
 
+        // ==================== ISO-8601 WEEK UTILITIES ====================
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return null;
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length !== 3) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+        }
+
+        function getISOWeekString(dateObj) {
+            const temp = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+            const dayNum = temp.getDay() || 7;
+            temp.setDate(temp.getDate() + 4 - dayNum);
+            const isoYear = temp.getFullYear();
+            const yearStart = new Date(isoYear, 0, 1);
+            const isoWeek = Math.ceil((((temp - yearStart) / 86400000) + 1) / 7);
+            return `${isoYear}-W${String(isoWeek).padStart(2, '0')}`;
+        }
+
+        function getISOWeekDateRange(weekStr) {
+            if (!weekStr || !weekStr.includes('-W')) {
+                weekStr = getISOWeekString(new Date());
+            }
+            const [yearPart, weekPart] = weekStr.split('-W');
+            const year = parseInt(yearPart, 10);
+            const week = parseInt(weekPart, 10);
+
+            const jan4 = new Date(year, 0, 4);
+            const jan4Day = jan4.getDay() || 7;
+            const week1Monday = new Date(year, 0, 4 - (jan4Day - 1));
+
+            const start = new Date(week1Monday.getFullYear(), week1Monday.getMonth(), week1Monday.getDate() + (week - 1) * 7, 0, 0, 0, 0);
+            const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
+            return { start, end, weekStr };
+        }
+
+        function formatShortDateMalay(d) {
+            const months = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
+            return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
             await fetchFirebaseData();
             populateLoginUsernames();
-
-            const rememberedUser = localStorage.getItem('pdab_remembered_username');
-            if (rememberedUser) {
-                const found = registeredUsers.find(u => u.user === rememberedUser);
-                if (found) {
-                    currentFullUser = found;
-                    currentUser = found.name;
-                    enterDashboard(currentUser);
-                }
-            }
 
             const yearSelect = document.getElementById('matrix-year');
             if (yearSelect) {
@@ -1319,16 +1470,26 @@
                 if (monthSelect) monthSelect.value = currentMonth;
             }
 
-            const todayStr = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             const analyticsDateInput = document.getElementById('analytics-date-filter');
             if (analyticsDateInput) analyticsDateInput.value = todayStr;
 
+            const currentISOWeek = getISOWeekString(now);
             const weekInput = document.getElementById('analytics-week-filter');
-            if (weekInput) {
-                const now = new Date();
-                const onejan = new Date(now.getFullYear(), 0, 1);
-                const weekNum = Math.ceil((((now - onejan) / 86400000) + onejan.getDay() + 1) / 7);
-                weekInput.value = `${now.getFullYear()}-W${String(weekNum).padStart(2, '0')}`;
+            if (weekInput) weekInput.value = currentISOWeek;
+
+            const personalWeekInput = document.getElementById('personal-week-filter');
+            if (personalWeekInput) personalWeekInput.value = currentISOWeek;
+
+            const rememberedUser = localStorage.getItem('pdab_remembered_username');
+            if (rememberedUser) {
+                const found = registeredUsers.find(u => u.user === rememberedUser);
+                if (found) {
+                    currentFullUser = found;
+                    currentUser = found.name;
+                    enterDashboard(currentUser);
+                }
             }
         });
 
@@ -1628,12 +1789,12 @@
             renderAttendanceAnalytics();
             renderPersonalProgress();
 
-            await sendDiscordNotification(
+            const webhookRes = await sendDiscordNotification(
                 'leave',
                 "Permohonan Cuti Harian Baharu",
-                `Anggota **${currentUser}** telah menghantar permohonan cuti harian.`,
+                `Anggota **${currentUser}** (${currentFullUser ? currentFullUser.unit : 'PDAB'}) telah menghantar permohonan cuti harian.`,
                 [
-                    { name: "Anggota", value: currentUser, inline: true },
+                    { name: "Anggota", value: `${currentUser} (${currentFullUser ? currentFullUser.unit : '-'})`, inline: true },
                     { name: "Tempoh", value: `${start} hingga ${ret} (${days} hari)`, inline: true },
                     { name: "Sebab", value: reason, inline: false },
                     { name: "Status", value: "DILULUSKAN", inline: true }
@@ -1641,7 +1802,11 @@
                 3066993
             );
 
-            showToast('Permohonan cuti harian berjaya direkodkan & masuk matriks!');
+            if (webhookRes.success) {
+                showToast('Cuti harian direkodkan & berjaya dihantar ke Discord!');
+            } else {
+                showToast(`Cuti disimpan ke Firebase, tetapi Discord gagal: ${webhookRes.error}`, 'warning');
+            }
             e.target.reset();
             document.getElementById('harian-days-display').innerText = '0 Hari';
         }
@@ -1744,12 +1909,12 @@
             renderPersonalProgress();
             closeLeaveLetterModal();
 
-            await sendDiscordNotification(
+            const webhookRes = await sendDiscordNotification(
                 'leave',
                 "Permohonan Cuti Rasmi (>3 Hari) Baharu",
-                `Anggota **${currentUser}** telah menghantar permohonan cuti lebih 3 hari yang memerlukan semakan pihak pengurusan.`,
+                `Anggota **${currentUser}** (${currentFullUser ? currentFullUser.unit : 'PDAB'}) telah menghantar permohonan cuti lebih 3 hari yang memerlukan semakan pihak pengurusan.`,
                 [
-                    { name: "Anggota", value: currentUser, inline: true },
+                    { name: "Anggota", value: `${currentUser} (${currentFullUser ? currentFullUser.unit : '-'})`, inline: true },
                     { name: "No Badan", value: tempSuratPayload.badge, inline: true },
                     { name: "Tajuk/Sebab", value: tempSuratPayload.title, inline: false },
                     { name: "Tempoh", value: `${tempSuratPayload.start} hingga ${tempSuratPayload.end} (${tempSuratPayload.days} hari)`, inline: true },
@@ -1758,7 +1923,11 @@
                 15105570
             );
 
-            showToast('Surat rasmi berjaya dihantar ke database dengan status BELUM DISEMAK!');
+            if (webhookRes.success) {
+                showToast('Surat rasmi berjaya dihantar ke Firebase & Discord!');
+            } else {
+                showToast(`Permohonan disimpan ke Firebase, tetapi Discord gagal: ${webhookRes.error}`, 'warning');
+            }
         }
 
         async function submitDuty(e) {
@@ -1773,11 +1942,13 @@
                 return;
             }
 
+            const sessionHours = calculateHoursBetween(start, end);
+
             dutyData.unshift({
                 id: 'duty_' + Date.now(),
                 officer: currentUser || 'ANGGOTA',
                 category: 'DUTY',
-                details: `Tarikh: ${date} | Masa: ${start} hingga ${end}`,
+                details: `Tarikh: ${date} | Masa: ${start} hingga ${end} (${sessionHours.toFixed(1)} Jam)`,
                 date: date,
                 start: start,
                 end: end,
@@ -1790,20 +1961,36 @@
             renderAttendanceAnalytics();
             renderPersonalProgress();
 
-            await sendDiscordNotification(
+            // Kira jumlah jam mingguan terkini bagi minggu tarikh duty tersebut
+            const dutyWeekStr = getISOWeekString(parseLocalDate(date) || new Date());
+            const dutyWeekRange = getISOWeekDateRange(dutyWeekStr);
+            let weeklyTotal = 0;
+            dutyData.filter(d => d.officer === currentUser).forEach(d => {
+                const dObj = parseLocalDate(d.date);
+                if (dObj && dObj >= dutyWeekRange.start && dObj <= dutyWeekRange.end) {
+                    weeklyTotal += calculateHoursBetween(d.start, d.end);
+                }
+            });
+
+            const webhookRes = await sendDiscordNotification(
                 'duty',
                 "Log Duty Rasmi Baharu",
-                `Anggota **${currentUser}** telah merekodkan jam duty baru.`,
+                `Anggota **${currentUser}** (${currentFullUser ? currentFullUser.unit : 'PDAB'}) telah merekodkan log masa duty.`,
                 [
-                    { name: "Anggota", value: currentUser, inline: true },
-                    { name: "Tarikh", value: date, inline: true },
-                    { name: "Masa", value: `${start} - ${end}`, inline: true },
-                    { name: "Status", value: "AKTIF", inline: true }
+                    { name: "Anggota", value: `${currentUser} (${currentFullUser ? currentFullUser.unit : '-'})`, inline: true },
+                    { name: "Tarikh Duty", value: date, inline: true },
+                    { name: "Masa Duty", value: `${start} - ${end} (${sessionHours.toFixed(1)} Jam)`, inline: true },
+                    { name: `Jumlah Minggu (${dutyWeekStr})`, value: `${weeklyTotal.toFixed(1)} / 14.0 Jam`, inline: true },
+                    { name: "Status", value: weeklyTotal >= 14 ? "CAPAI SASARAN (>=14 JAM)" : "AKTIF", inline: true }
                 ],
                 5814783
             );
 
-            showToast('Log Duty berjaya disimpan ke Firebase!');
+            if (webhookRes.success) {
+                showToast('Log Duty berjaya disimpan ke Firebase & dihantar ke Discord!');
+            } else {
+                showToast(`Log Duty disimpan ke Firebase, tetapi Discord gagal: ${webhookRes.error}`, 'warning');
+            }
             e.target.reset();
         }
 
@@ -1900,10 +2087,10 @@
                 renderAttendanceMatrix();
                 renderAttendanceAnalytics();
 
-                await sendDiscordNotification(
+                const webhookRes = await sendDiscordNotification(
                     'leave',
                     "Kemaskini Status Kelulusan Cuti",
-                    `Permohonan cuti oleh **${leaveItem.officer}** telah dikemaskini oleh pihak pengurusan.`,
+                    `Permohonan cuti oleh **${leaveItem.officer}** telah dikemaskini oleh pihak pengurusan (**${currentUser}**).`,
                     [
                         { name: "Anggota", value: leaveItem.officer, inline: true },
                         { name: "Butiran", value: leaveItem.details, inline: false },
@@ -1912,7 +2099,11 @@
                     newStatus === 'DILULUSKAN' ? 3066993 : 15155833
                 );
 
-                showToast(`Status cuti dikemaskini kepada ${newStatus}. Direkodkan dalam database.`);
+                if (webhookRes.success) {
+                    showToast(`Status cuti dikemaskini kepada ${newStatus} & diselaraskan ke Discord.`);
+                } else {
+                    showToast(`Status cuti dikemaskini kepada ${newStatus}, tetapi Discord gagal: ${webhookRes.error}`, 'warning');
+                }
             }
         }
 
@@ -1926,51 +2117,94 @@
             return (endMin - startMin) / 60;
         }
 
-        function getCalendarWeekRange(d) {
-            let date = new Date(d);
-            let day = date.getDay();
-            // Assuming week starts on Monday (ISO calendar week)
-            let diffToMon = date.getDate() - day + (day === 0 ? -6 : 1);
-            let monday = new Date(date.setDate(diffToMon));
-            monday.setHours(0,0,0,0);
-            let sunday = new Date(monday);
-            sunday.setDate(monday.getDate() + 6);
-            sunday.setHours(23,59,59,999);
-            return { start: monday, end: sunday };
+        // ==================== PERSONAL WEEKLY DUTY ANALYSIS ====================
+        function shiftPersonalWeek(offsetWeeks) {
+            const weekInput = document.getElementById('personal-week-filter');
+            if (!weekInput) return;
+            const currentRange = getISOWeekDateRange(weekInput.value || getISOWeekString(new Date()));
+            const shiftedDate = new Date(currentRange.start.getFullYear(), currentRange.start.getMonth(), currentRange.start.getDate() + (offsetWeeks * 7));
+            weekInput.value = getISOWeekString(shiftedDate);
+            renderPersonalProgress();
+        }
+
+        function resetPersonalWeekToCurrent() {
+            const weekInput = document.getElementById('personal-week-filter');
+            if (!weekInput) return;
+            weekInput.value = getISOWeekString(new Date());
+            renderPersonalProgress();
         }
 
         function renderPersonalProgress() {
             if (!currentUser) return;
+            const weekInput = document.getElementById('personal-week-filter');
+            const selectedWeekStr = (weekInput && weekInput.value) ? weekInput.value : getISOWeekString(new Date());
+            if (weekInput && !weekInput.value) weekInput.value = selectedWeekStr;
+
+            const weekRange = getISOWeekDateRange(selectedWeekStr);
+            const rangeLabel = document.getElementById('personal-week-range-label');
+            if (rangeLabel) {
+                rangeLabel.innerText = `${selectedWeekStr} (${formatShortDateMalay(weekRange.start)} – ${formatShortDateMalay(weekRange.end)})`;
+            }
+
             const myDuties = dutyData.filter(d => d.officer === currentUser);
-            
             let totalHours = 0;
-            const now = new Date();
-            const currentWeekRange = getCalendarWeekRange(now);
+            let sessionCount = 0;
 
             myDuties.forEach(d => {
                 if (d.date) {
-                    const dutyDate = new Date(d.date);
-                    if (dutyDate >= currentWeekRange.start && dutyDate <= currentWeekRange.end) {
+                    const dutyDate = parseLocalDate(d.date);
+                    if (dutyDate && dutyDate >= weekRange.start && dutyDate <= weekRange.end) {
                         totalHours += calculateHoursBetween(d.start, d.end);
+                        sessionCount++;
                     }
                 }
             });
 
             const targetHours = 14.0;
-            let remaining = targetHours - totalHours;
-            if (remaining < 0) remaining = 0;
+            const remaining = Math.max(0, targetHours - totalHours);
+            const overtime = Math.max(0, totalHours - targetHours);
 
             document.getElementById('personal-logged-hours').innerText = totalHours.toFixed(1) + ' Jam';
             document.getElementById('personal-remaining-hours').innerText = remaining.toFixed(1) + ' Jam';
-            document.getElementById('personal-ring-text').innerText = remaining.toFixed(1);
+            document.getElementById('personal-overtime-hours').innerText = `+${overtime.toFixed(1)} Jam`;
+            document.getElementById('personal-week-sessions').innerText = `${sessionCount} Sesi`;
 
-            let percent = (totalHours / targetHours) * 100;
-            if (percent > 100) percent = 100;
-            let deg = (percent / 100) * 360;
-
+            const ringLabel = document.getElementById('personal-ring-label');
+            const ringText = document.getElementById('personal-ring-text');
+            const ringSub = document.getElementById('personal-ring-sub');
+            const targetBadge = document.getElementById('personal-target-badge');
             const ring = document.getElementById('personal-progress-ring');
-            if (ring) {
-                ring.style.background = `conic-gradient(from 0deg at 50% 50%, #4f46e5 0deg ${deg}deg, #e2e8f0 ${deg}deg 360deg)`;
+
+            if (totalHours >= targetHours) {
+                if (ringLabel) ringLabel.innerText = 'Capai Sasaran';
+                if (ringText) {
+                    ringText.innerText = totalHours.toFixed(1);
+                    ringText.className = 'text-2xl font-bold text-emerald-700';
+                }
+                if (ringSub) ringSub.innerText = overtime > 0 ? `+${overtime.toFixed(1)}j Lebihan` : 'Cukup 14.0j';
+                if (targetBadge) {
+                    targetBadge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    targetBadge.innerText = overtime > 0 ? `Sasaran Dicapai (+${overtime.toFixed(1)} Jam Lebihan)` : 'Sasaran 14.0 Jam Dicapai';
+                }
+                if (ring) {
+                    ring.style.background = `conic-gradient(from 0deg at 50% 50%, #10b981 0deg 360deg)`;
+                }
+            } else {
+                if (ringLabel) ringLabel.innerText = 'Baki Jam';
+                if (ringText) {
+                    ringText.innerText = remaining.toFixed(1);
+                    ringText.className = 'text-2xl font-bold text-indigo-900';
+                }
+                if (ringSub) ringSub.innerText = 'Jam Lagi';
+                if (targetBadge) {
+                    targetBadge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                    targetBadge.innerText = 'Sasaran: 14.0 Jam / Minggu';
+                }
+                const percent = Math.min(100, (totalHours / targetHours) * 100);
+                const deg = (percent / 100) * 360;
+                if (ring) {
+                    ring.style.background = `conic-gradient(from 0deg at 50% 50%, #4f46e5 0deg ${deg}deg, #e2e8f0 ${deg}deg 360deg)`;
+                }
             }
         }
 
@@ -2493,12 +2727,22 @@
             }
         }
 
+        // ==================== ATTENDANCE & WEEKLY 14-HOUR (+OVERTIME) ANALYTICS ====================
         let currentDailyLists = { hadir: [], cuti: [], ponteng: [] };
         let currentWeeklyLists = { green: [], red: [] };
 
         function renderAttendanceAnalytics() {
             const dateFilter = document.getElementById('analytics-date-filter').value;
-            const weekFilterStr = document.getElementById('analytics-week-filter').value;
+            const weekFilterInput = document.getElementById('analytics-week-filter');
+            const weekFilterStr = (weekFilterInput && weekFilterInput.value) ? weekFilterInput.value : getISOWeekString(new Date());
+            if (weekFilterInput && !weekFilterInput.value) weekFilterInput.value = weekFilterStr;
+
+            const weekRange = getISOWeekDateRange(weekFilterStr);
+            const weekRangeLabel = document.getElementById('analytics-week-range-label');
+            if (weekRangeLabel) {
+                weekRangeLabel.innerText = `${weekFilterStr}: ${formatShortDateMalay(weekRange.start)} – ${formatShortDateMalay(weekRange.end)}`;
+            }
+
             const totalCount = registeredUsers.length;
 
             currentDailyLists = { hadir: [], cuti: [], ponteng: [] };
@@ -2510,20 +2754,35 @@
                 document.getElementById('analytics-cuti-count').innerText = 0;
                 document.getElementById('analytics-ponteng-count').innerText = 0;
                 document.getElementById('attendance-pie-chart').style.background = 'conic-gradient(from 0deg at 50% 50%, #cbd5e1 0deg 360deg)';
+                document.getElementById('analytics-weekly-achieved').innerText = 0;
+                document.getElementById('analytics-weekly-green').innerText = 0;
+                document.getElementById('analytics-weekly-red').innerText = 0;
+                document.getElementById('analytics-weekly-total-hours').innerText = '0.0 Jam';
+                document.getElementById('analytics-weekly-overtime-hours').innerText = '+0.0 Jam';
                 return;
             }
+
+            // Tarikh sebelumnya untuk kiraan 9:00 malam sebelumnya ke 9:00 malam hari semasa
+            const parsedFilterDate = parseLocalDate(dateFilter);
+            const prevDateObj = new Date(parsedFilterDate.getFullYear(), parsedFilterDate.getMonth(), parsedFilterDate.getDate() - 1);
+            const prevDateStr = `${prevDateObj.getFullYear()}-${String(prevDateObj.getMonth() + 1).padStart(2, '0')}-${String(prevDateObj.getDate()).padStart(2, '0')}`;
 
             let hadirCount = 0;
             let cutiCount = 0;
             let pontengCount = 0;
 
             registeredUsers.forEach(person => {
-                let hasDuty = dutyData.some(d => d.officer === person.name && d.date === dateFilter);
+                // Semak duty pada tarikh semasa atau malam sebelumnya (>= 21:00)
+                let matchingDuties = dutyData.filter(d =>
+                    d.officer === person.name &&
+                    (d.date === dateFilter || (d.date === prevDateStr && d.start >= '21:00'))
+                );
                 let hasLeave = leavesData.some(l => l.officer === person.name && l.status === 'DILULUSKAN' && l.start <= dateFilter && l.ret >= dateFilter);
 
-                if (hasDuty) {
+                if (matchingDuties.length > 0) {
                     hadirCount++;
-                    currentDailyLists.hadir.push({ name: person.name, unit: person.unit, info: 'Ada Log Duty' });
+                    const dayHrs = matchingDuties.reduce((acc, d) => acc + calculateHoursBetween(d.start, d.end), 0);
+                    currentDailyLists.hadir.push({ name: person.name, unit: person.unit, info: `Ada Log Duty (${dayHrs.toFixed(1)} Jam)` });
                 } else if (hasLeave) {
                     cutiCount++;
                     currentDailyLists.cuti.push({ name: person.name, unit: person.unit, info: 'Cuti Diluluskan' });
@@ -2551,43 +2810,62 @@
                 pieChart.style.background = `conic-gradient(from 0deg at 50% 50%, #4f46e5 0deg ${hadirDeg}deg, #2563eb ${hadirDeg}deg ${cutiDeg}deg, #f43f5e ${cutiDeg}deg 360deg)`;
             }
 
+            // Analisis Mingguan: Sasaran 14 Jam + Lebihan daripada 14 Jam akan dikira
             let greenCount = 0;
             let redCount = 0;
-
-            let targetYear = new Date().getFullYear();
-            let targetWeek = 1;
-            if (weekFilterStr && weekFilterStr.includes('-W')) {
-                const parts = weekFilterStr.split('-W');
-                targetYear = parseInt(parts[0]);
-                targetWeek = parseInt(parts[1]);
-            }
+            let teamWeeklyTotalHours = 0;
+            let teamWeeklyOvertimeHours = 0;
 
             registeredUsers.forEach(person => {
                 let pWeeklyHours = 0;
                 const pDuties = dutyData.filter(d => d.officer === person.name);
                 pDuties.forEach(d => {
                     if (d.date) {
-                        let dObj = new Date(d.date);
-                        let wRange = getCalendarWeekRange(dObj);
-                        let wInfo = getWeekNumber(dObj);
-                        if (wInfo.year === targetYear && wInfo.week === targetWeek) {
+                        const dObj = parseLocalDate(d.date);
+                        if (dObj && dObj >= weekRange.start && dObj <= weekRange.end) {
                             pWeeklyHours += calculateHoursBetween(d.start, d.end);
                         }
                     }
                 });
 
+                teamWeeklyTotalHours += pWeeklyHours;
+
                 if (pWeeklyHours >= 14) {
                     greenCount++;
-                    currentWeeklyLists.green.push({ name: person.name, unit: person.unit, info: `${pWeeklyHours.toFixed(1)} Jam` });
+                    const extraHours = pWeeklyHours - 14;
+                    teamWeeklyOvertimeHours += extraHours;
+                    const extraText = extraHours > 0
+                        ? `${pWeeklyHours.toFixed(1)} Jam (+${extraHours.toFixed(1)} Jam Lebihan)`
+                        : `${pWeeklyHours.toFixed(1)} Jam (Tepat 14.0 Jam)`;
+                    currentWeeklyLists.green.push({
+                        name: person.name,
+                        unit: person.unit,
+                        hours: pWeeklyHours,
+                        extra: extraHours,
+                        info: extraText
+                    });
                 } else {
                     redCount++;
-                    currentWeeklyLists.red.push({ name: person.name, unit: person.unit, info: `${pWeeklyHours.toFixed(1)} Jam (< 14 Jam)` });
+                    const shortHours = 14 - pWeeklyHours;
+                    currentWeeklyLists.red.push({
+                        name: person.name,
+                        unit: person.unit,
+                        hours: pWeeklyHours,
+                        short: shortHours,
+                        info: `${pWeeklyHours.toFixed(1)} Jam (Kurang ${shortHours.toFixed(1)} Jam)`
+                    });
                 }
             });
+
+            // Susun senarai dari jam paling tinggi ke paling rendah
+            currentWeeklyLists.green.sort((a, b) => b.hours - a.hours);
+            currentWeeklyLists.red.sort((a, b) => b.hours - a.hours);
 
             document.getElementById('analytics-weekly-achieved').innerText = greenCount;
             document.getElementById('analytics-weekly-green').innerText = greenCount;
             document.getElementById('analytics-weekly-red').innerText = redCount;
+            document.getElementById('analytics-weekly-total-hours').innerText = `${teamWeeklyTotalHours.toFixed(1)} Jam`;
+            document.getElementById('analytics-weekly-overtime-hours').innerText = `+${teamWeeklyOvertimeHours.toFixed(1)} Jam`;
 
             let greenDeg = (greenCount / totalCount) * 360;
             const weeklyChart = document.getElementById('weekly-duty-pie-chart');
@@ -2627,11 +2905,14 @@
         function openWeeklyDutyListModal(type) {
             let title = "";
             let list = [];
-            if (type === 'green') { title = "Senarai Anggota Cukup Jam Duty (>14 Jam Mingguan)"; list = currentWeeklyLists.green; }
-            if (type === 'red') { title = "Senarai Anggota Tidak Cukup Jam Duty (<14 Jam Mingguan)"; list = currentWeeklyLists.red; }
+            if (type === 'green') { title = "Senarai Anggota Cukup & Lebih Sasaran (>= 14 Jam Mingguan)"; list = currentWeeklyLists.green; }
+            if (type === 'red') { title = "Senarai Anggota Tidak Cukup Jam Duty (< 14 Jam Mingguan)"; list = currentWeeklyLists.red; }
+
+            const weekStr = document.getElementById('analytics-week-filter').value;
+            const range = getISOWeekDateRange(weekStr);
 
             document.getElementById('overlay-modal-title').innerHTML = `<i class="fa-solid fa-clock text-indigo-600"></i> ${title}`;
-            document.getElementById('overlay-modal-subtitle').innerText = `Minggu Kalendar: ${document.getElementById('analytics-week-filter').value}`;
+            document.getElementById('overlay-modal-subtitle').innerText = `Minggu Kalendar: ${weekStr} (${formatShortDateMalay(range.start)} – ${formatShortDateMalay(range.end)})`;
             
             const tbody = document.getElementById('overlay-modal-tbody');
             if (list.length === 0) {
@@ -2746,10 +3027,3 @@
     </script>
 </body>
 </html>
-```
-eof
-
-### Summary of Changes:
-1. **Fixed Calendar Weekend/Weekly Duty Calculation**: Replaced custom week calculation with an absolute ISO/calendar-based week range (`getCalendarWeekRange`) so personal hour tracking accurately aggregates duty hours per calendar week automatically.
-2. **Interactive Status & Duty Lists Overlay**: Added clickable interaction on the daily attendance summary buttons (Hadir, Cuti, Ponteng) and weekly duty target boxes (>14 Jam / <14 Jam). Clicking any of these opens a clean modal overlay displaying the exact list of personnel names and their current metrics.
-3. **Smooth Transition Animations**: Incorporated CSS transition effects across all elements (`buttons`, `inputs`, `cards`, `panels`, and `tables`) for a responsive and polished user interface.
