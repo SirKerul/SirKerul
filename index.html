@@ -172,6 +172,39 @@
                     <p class="text-xs text-slate-500 mt-0.5">Pilih nama anggota dan masukkan kata laluan anda.</p>
                 </div>
 
+                <!-- Demo Account Quick-Fill Banner (Auto-hidden once demo account is deleted) -->
+                <div id="login-demo-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <span class="inline-block px-2 py-0.5 bg-amber-500 text-white text-[9px] font-extrabold rounded-md uppercase mb-0.5">Demo Pengurusan</span>
+                        <p class="text-[11px] font-bold text-slate-800 truncate">ID: <span class="font-mono">pengurusan</span> &bull; Pass: <span class="font-mono">123456</span></p>
+                    </div>
+                    <button type="button" onclick="quickFillDemoAccount()" class="px-3 py-2 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-bold rounded-xl text-[11px] shrink-0 shadow-xs">
+                        Isi Demo
+                    </button>
+                </div>
+
+                <!-- Empty Database Recovery Hint (If user deleted demo account before adding new account) -->
+                <div id="login-empty-restore-banner" class="hidden bg-slate-100 border border-slate-200 rounded-2xl p-3 text-center space-y-2">
+                    <p class="text-[11px] text-slate-600 font-medium">Tiada akaun aktif ditemui dalam Firebase.</p>
+                    <button type="button" onclick="restoreDemoPengurusanAccount()" class="px-3 py-1.5 bg-blue-600 text-white font-bold rounded-xl text-[11px] active:scale-95">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Pulihkan Akaun Demo Pengurusan
+                    </button>
+                </div>
+
+                <!-- Firebase 401 Rules Expired Helper Banner -->
+                <div id="login-firebase-401-banner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-start gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-600 text-sm mt-0.5"></i>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[11px] font-extrabold text-rose-900">Firebase Rules Tamat Tempoh (HTTP 401)</p>
+                            <p class="text-[10px] text-rose-700 leading-snug mt-0.5">Tarikh rules Firebase (26 Nov 2026) telah tamat. Salin &amp; tampal Rules 2-in-1 ke tab <strong>Rules</strong> di Firebase Console (database lama kekal selamat).</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="copyFirebaseRules2In1()" class="w-full py-2 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold rounded-xl text-[11px] flex items-center justify-center gap-1.5 shadow-xs">
+                        <i class="fa-solid fa-copy"></i> Salin Firebase Rules (2-in-1)
+                    </button>
+                </div>
+
                 <form id="login-form" onsubmit="handleExistingLogin(event)" class="space-y-4">
                     <div>
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nama & Unit Anggota</label>
@@ -917,7 +950,19 @@
                             </div>
                         </div>
 
-                        <!-- NEW FEATURE: TETAPAN CUTI UMUM SERENTAK -->
+                        <!-- DEMO DATA MANAGEMENT CARD (Visible only while demo data exists in Firebase) -->
+                        <div id="mgm-demo-cleanup-card" class="hidden bg-rose-50 border-2 border-rose-200 rounded-3xl p-4 shadow-sm flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <span class="inline-block px-2 py-0.5 bg-rose-600 text-white text-[9px] font-extrabold rounded-md uppercase mb-1">Data Demo Aktif</span>
+                                <h4 class="font-extrabold text-xs text-rose-950">Akaun Demo Pengurusan</h4>
+                                <p class="text-[11px] text-rose-700 leading-snug mt-0.5">Boleh dipadam secara kekal dari Firebase selepas anda daftar akaun sebenar.</p>
+                            </div>
+                            <button type="button" onclick="requestDeleteAllDemoData()" class="px-3.5 py-2.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold rounded-2xl text-xs shrink-0 shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-trash-can"></i> Padam Demo
+                            </button>
+                        </div>
+
+                        <!-- FEATURE: TETAPAN CUTI UMUM SERENTAK -->
                         <div class="bg-white border-2 border-purple-200 rounded-3xl p-4 shadow-sm space-y-4">
                             <div class="flex items-center justify-between">
                                 <h4 class="font-extrabold text-slate-900 text-xs uppercase flex items-center gap-2">
@@ -1302,9 +1347,33 @@
 
     <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
     <script>
-        const FIREBASE_URL = "https://pdab-95a1a-default-rtdb.asia-southeast1.firebasedatabase.app";
+        // Updated Firebase Realtime Database URL
+        const FIREBASE_URL = "https://devilx-de242-default-rtdb.asia-southeast1.firebasedatabase.app";
         const DISCORD_WEBHOOK_DUTY = "https://discord.com/api/webhooks/1571049690613547041/kjHUJ_8dEDru-ncqNXxD79uynge3Gjo4T9qbNjNoLM7enVzMzBc37CGwSplKWDvkCH8V";
         const DISCORD_WEBHOOK_LEAVE = "https://discord.com/api/webhooks/1571050614215934002/K5qMQ3WOd5H7BxqgYmclGMc8f20JAU3vUfVtxIgAKUXXYfgNehFpPsMvbJrwcMC47_Xn";
+
+        // Default Demo Pengurusan Account Template (Auto-seeded into Firebase, deletable anytime)
+        const DEMO_PENGURUSAN_USER = {
+            name: "PEGAWAI PENGURUSAN (DEMO)",
+            user: "pengurusan",
+            pass: "123456",
+            unit: "PENGURUSAN",
+            isDemo: true
+        };
+
+        // Combined 2-in-1 Firebase Rules (Preserves existing DB nodes + enables /pdab_data)
+        const FIREBASE_RULES_2IN1 = JSON.stringify({
+            rules: {
+                ".read": "now < 1924991999000",
+                ".write": "now < 1924991999000",
+                pdab_data: {
+                    ".read": true,
+                    ".write": true
+                }
+            }
+        }, null, 2);
+
+        let firebaseAuthBlocked = false;
 
         // Global State synced with Firebase Realtime Database
         let currentUser = null;
@@ -1315,9 +1384,10 @@
         let rakyatReports = [];
         let kesReports = [];
         let sitaanReports = [];
-        let publicHolidays = [];        // NEW: Cuti Umum Serentak
-        let personalPieResets = {};     // NEW: Manual Reset Timestamp per username
-        let notificationsLog = [];      // NEW: Cross-device WhatsApp-style alert feed
+        let publicHolidays = [];        // Cuti Umum Serentak
+        let personalPieResets = {};     // Manual Reset Timestamp per username
+        let notificationsLog = [];      // Cross-device WhatsApp-style alert feed
+        let demoDeleted = false;
 
         let tempSuratPayload = null;
         let pendingLoginUserObj = null;
@@ -1328,12 +1398,15 @@
 
         // ==================== UI HELPERS & CONFIRMATION MODAL ====================
         function showBuffering(text = "Menyimpan ke Firebase...") {
-            document.getElementById('buffering-text').innerText = text;
-            document.getElementById('buffering-overlay').classList.remove('hidden');
+            const textEl = document.getElementById('buffering-text');
+            const overlay = document.getElementById('buffering-overlay');
+            if (textEl) textEl.innerText = text;
+            if (overlay) overlay.classList.remove('hidden');
         }
 
         function hideBuffering() {
-            document.getElementById('buffering-overlay').classList.add('hidden');
+            const overlay = document.getElementById('buffering-overlay');
+            if (overlay) overlay.classList.add('hidden');
         }
 
         function toggleCardCollapse(targetId, btn) {
@@ -1385,7 +1458,6 @@
                 const ctx = new AudioCtx();
                 const now = ctx.currentTime;
 
-                // Two-tone gentle message pop like mobile chat apps
                 [660, 880].forEach((freq, idx) => {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
@@ -1412,10 +1484,6 @@
             } catch (e) {}
         }
 
-        /**
-         * Displays a WhatsApp-style top heads-up mobile notification banner
-         * AND triggers native OS phone notification if permission is granted.
-         */
         function showPhoneNotification(title, message, type = 'success', sendNativePush = true) {
             const stack = document.getElementById('wa-notification-stack');
             if (!stack) return;
@@ -1466,7 +1534,6 @@
             card.onclick = dismiss;
 
             stack.prepend(card);
-            // Keep max 3 banners stacked on phone screen
             while (stack.children.length > 3) {
                 stack.lastElementChild.remove();
             }
@@ -1474,7 +1541,6 @@
             playWhatsAppPopChime();
             triggerPhoneVibration();
 
-            // Native Phone OS Push Notification (Android / iOS PWA / Browser)
             if (sendNativePush && 'Notification' in window && Notification.permission === 'granted') {
                 try {
                     new Notification(`PDAB: ${title}`, {
@@ -1494,7 +1560,6 @@
             }, 4500);
         }
 
-        // Backwards-compatible alias so all existing calls use WhatsApp-style phone notifications
         function showToast(message, type = 'success', titleOverride = null) {
             const defaultTitles = {
                 success: 'PDAB Kemaskini',
@@ -1571,7 +1636,6 @@
                 createdAt: Date.now()
             };
             notificationsLog.unshift(item);
-            // Keep latest 30 notifications in Firebase
             if (notificationsLog.length > 30) {
                 notificationsLog = notificationsLog.slice(0, 30);
             }
@@ -1590,7 +1654,6 @@
             const now = Date.now();
             let hasNew = false;
 
-            // Show unseen recent notifications (within last 24 hours) sent by other users
             const unseen = notificationsLog.filter(n =>
                 !seenNotificationIds.has(n.id) &&
                 (now - (n.createdAt || 0)) < 86400000
@@ -1604,7 +1667,6 @@
                         hasNew = true;
                     }
                 });
-                // Mark remaining older unseen silently
                 unseen.forEach(n => markNotificationSeen(n.id));
             }
 
@@ -1703,6 +1765,47 @@
             }
         }
 
+        function updateFirebase401Banner() {
+            const banner = document.getElementById('login-firebase-401-banner');
+            if (!banner) return;
+            if (firebaseAuthBlocked) banner.classList.remove('hidden');
+            else banner.classList.add('hidden');
+        }
+
+        function copyFirebaseRules2In1() {
+            const tempArea = document.createElement('textarea');
+            tempArea.value = FIREBASE_RULES_2IN1;
+            tempArea.style.position = 'fixed';
+            tempArea.style.opacity = '0';
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            try {
+                document.execCommand('copy');
+                showPhoneNotification('Rules 2-in-1 Disalin', 'Tampal di Firebase Console > Realtime Database > Rules dan klik Publish.', 'success', false);
+            } catch (err) {
+                showPhoneNotification('Gagal Salin', 'Sila salin kod Rules 2-in-1 daripada ruangan sembang.', 'error', false);
+            }
+            document.body.removeChild(tempArea);
+        }
+
+        function applyParsedState(data) {
+            if (!data || typeof data !== 'object') return;
+            if (Array.isArray(data.registeredUsers)) registeredUsers = data.registeredUsers;
+            else registeredUsers = [];
+            if (Array.isArray(data.leavesData)) leavesData = data.leavesData;
+            if (Array.isArray(data.dutyData)) dutyData = data.dutyData;
+            if (Array.isArray(data.rakyatReports)) rakyatReports = data.rakyatReports;
+            if (Array.isArray(data.kesReports)) kesReports = data.kesReports;
+            if (Array.isArray(data.sitaanReports)) sitaanReports = data.sitaanReports;
+            if (Array.isArray(data.publicHolidays)) publicHolidays = data.publicHolidays;
+            else publicHolidays = [];
+            if (data.personalPieResets && typeof data.personalPieResets === 'object') personalPieResets = data.personalPieResets;
+            else personalPieResets = {};
+            if (Array.isArray(data.notificationsLog)) notificationsLog = data.notificationsLog;
+            else notificationsLog = [];
+            demoDeleted = Boolean(data.demoDeleted);
+        }
+
         async function saveToFirebase(withBuffering = true) {
             if (withBuffering) showBuffering("Menyimpan data ke Firebase...");
             const payload = {
@@ -1714,8 +1817,13 @@
                 sitaanReports,
                 publicHolidays,
                 personalPieResets,
-                notificationsLog
+                notificationsLog,
+                demoDeleted
             };
+
+            try {
+                localStorage.setItem('pdab_local_backup', JSON.stringify(payload));
+            } catch (e) {}
 
             try {
                 const res = await fetch(`${FIREBASE_URL}/pdab_data.json`, {
@@ -1724,10 +1832,21 @@
                     body: JSON.stringify(payload)
                 });
                 if (!res.ok) {
-                    console.error("Firebase PUT status:", res.status);
+                    if (res.status === 401 || res.status === 403) {
+                        firebaseAuthBlocked = true;
+                        updateFirebase401Banner();
+                        if (withBuffering) {
+                            showPhoneNotification('Firebase Rules 401', 'Sila kemaskini Firebase Rules (2-in-1) di Firebase Console. Data disimpan sementara pada peranti.', 'warning', false);
+                        }
+                    } else {
+                        console.warn("Firebase PUT status:", res.status);
+                    }
+                } else {
+                    firebaseAuthBlocked = false;
+                    updateFirebase401Banner();
                 }
             } catch (error) {
-                console.error("Gagal menyimpan ke Firebase:", error);
+                console.warn("Gagal menyimpan ke Firebase:", error);
             } finally {
                 if (withBuffering) hideBuffering();
             }
@@ -1736,24 +1855,68 @@
         async function fetchFirebaseData() {
             try {
                 const response = await fetch(`${FIREBASE_URL}/pdab_data.json`);
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 403) {
+                        firebaseAuthBlocked = true;
+                        updateFirebase401Banner();
+                    }
+                    const cached = localStorage.getItem('pdab_local_backup');
+                    if (cached) {
+                        applyParsedState(JSON.parse(cached));
+                    }
+                    return;
+                }
+
+                firebaseAuthBlocked = false;
+                updateFirebase401Banner();
                 const data = await response.json();
                 if (data) {
-                    if (Array.isArray(data.registeredUsers)) registeredUsers = data.registeredUsers;
-                    if (Array.isArray(data.leavesData)) leavesData = data.leavesData;
-                    if (Array.isArray(data.dutyData)) dutyData = data.dutyData;
-                    if (Array.isArray(data.rakyatReports)) rakyatReports = data.rakyatReports;
-                    if (Array.isArray(data.kesReports)) kesReports = data.kesReports;
-                    if (Array.isArray(data.sitaanReports)) sitaanReports = data.sitaanReports;
-                    if (Array.isArray(data.publicHolidays)) publicHolidays = data.publicHolidays;
-                    else publicHolidays = [];
-                    if (data.personalPieResets && typeof data.personalPieResets === 'object') personalPieResets = data.personalPieResets;
-                    else personalPieResets = {};
-                    if (Array.isArray(data.notificationsLog)) notificationsLog = data.notificationsLog;
-                    else notificationsLog = [];
+                    applyParsedState(data);
+                    try {
+                        localStorage.setItem('pdab_local_backup', JSON.stringify(data));
+                    } catch (e) {}
+                } else {
+                    registeredUsers = [];
+                    demoDeleted = false;
                 }
             } catch (error) {
-                console.error("Gagal mengambil data Firebase:", error);
+                console.warn("Gagal mengambil data Firebase:", error);
+                const cached = localStorage.getItem('pdab_local_backup');
+                if (cached) {
+                    applyParsedState(JSON.parse(cached));
+                }
             }
+        }
+
+        /**
+         * Automatically seeds the Demo PENGURUSAN account into the new Firebase RTDB
+         * if no users exist yet and the demo has not been explicitly deleted.
+         */
+        async function ensureDemoPengurusanInFirebase() {
+            if (registeredUsers.length === 0 && !demoDeleted) {
+                registeredUsers.push({ ...DEMO_PENGURUSAN_USER });
+                await saveToFirebase(false);
+            }
+        }
+
+        function quickFillDemoAccount() {
+            const demoUser = registeredUsers.find(u => u.isDemo || u.user === DEMO_PENGURUSAN_USER.user);
+            if (!demoUser) return;
+            const selectEl = document.getElementById('login-username');
+            const passEl = document.getElementById('login-password');
+            if (selectEl) selectEl.value = demoUser.user;
+            if (passEl) passEl.value = demoUser.pass;
+            showPhoneNotification('Maklumat Demo Diisi', 'Tekan "Masuk Sekarang" untuk akses mod Pengurusan.', 'info', false);
+        }
+
+        async function restoreDemoPengurusanAccount() {
+            demoDeleted = false;
+            if (!registeredUsers.some(u => u.user === DEMO_PENGURUSAN_USER.user)) {
+                registeredUsers.unshift({ ...DEMO_PENGURUSAN_USER });
+            }
+            await saveToFirebase(true);
+            populateLoginUsernames();
+            showPhoneNotification('Akaun Demo Dipulihkan', 'Akaun demo Pengurusan berjaya dimasukkan semula ke Firebase.', 'success', false);
         }
 
         function startRealtimePolling() {
@@ -1768,6 +1931,7 @@
                 renderAllReportTables();
                 renderAttendanceAnalytics();
                 renderPersonalProgress();
+                renderManagementPersonnel();
             }, 20000);
         }
 
@@ -1832,7 +1996,20 @@
         // ==================== APP INITIALIZATION ====================
         function populateLoginUsernames() {
             const selectElem = document.getElementById('login-username');
+            const demoBanner = document.getElementById('login-demo-banner');
+            const emptyRestoreBanner = document.getElementById('login-empty-restore-banner');
             if (!selectElem) return;
+
+            const hasDemoAccount = registeredUsers.some(u => u.isDemo || u.user === DEMO_PENGURUSAN_USER.user);
+            if (demoBanner) {
+                if (hasDemoAccount) demoBanner.classList.remove('hidden');
+                else demoBanner.classList.add('hidden');
+            }
+
+            if (emptyRestoreBanner) {
+                if (registeredUsers.length === 0) emptyRestoreBanner.classList.remove('hidden');
+                else emptyRestoreBanner.classList.add('hidden');
+            }
 
             if (registeredUsers.length === 0) {
                 selectElem.innerHTML = '<option value="" disabled selected>Tiada akaun dalam Firebase.</option>';
@@ -1860,6 +2037,7 @@
 
         window.addEventListener('DOMContentLoaded', async () => {
             await fetchFirebaseData();
+            await ensureDemoPengurusanInFirebase();
             populateLoginUsernames();
 
             // Setup Matrix Year/Month
@@ -1889,7 +2067,6 @@
             const weekInput = document.getElementById('analytics-week-filter');
             if (weekInput) weekInput.value = currentISOWeek;
 
-            // Default Report Week filter is empty ("Semua Minggu"), user can pick any week or tap "Minggu Ini"
             const reportWeekInput = document.getElementById('report-week-filter');
             if (reportWeekInput) reportWeekInput.value = '';
 
@@ -1901,6 +2078,8 @@
                     currentFullUser = found;
                     currentUser = found.name;
                     enterDashboard(currentUser);
+                } else {
+                    localStorage.removeItem('pdab_remembered_username');
                 }
             }
         });
@@ -1910,6 +2089,7 @@
             e.preventDefault();
             showBuffering("Menyemak akaun Firebase...");
             await fetchFirebaseData();
+            await ensureDemoPengurusanInFirebase();
             hideBuffering();
 
             const usernameInput = document.getElementById('login-username').value.trim().toLowerCase();
@@ -2003,6 +2183,7 @@
             document.getElementById('login-screen').classList.remove('hidden');
             document.getElementById('login-form').reset();
             await fetchFirebaseData();
+            await ensureDemoPengurusanInFirebase();
             populateLoginUsernames();
             showPhoneNotification('Log Keluar Berjaya', 'Sesi anda telah ditamatkan dengan selamat.', 'info', false);
         }
@@ -2062,6 +2243,7 @@
             } else if (panelId === 'panel-management') {
                 renderManagementLeaveApproval();
                 renderPublicHolidayViews();
+                renderManagementPersonnel();
             } else if (panelId === 'panel-report') {
                 renderAllReportTables();
             }
@@ -2197,7 +2379,6 @@
         function renderPublicHolidayViews() {
             const todayStr = getTodayDateString();
 
-            // 1. Member Banner in Panel 1 (Show active & upcoming public holidays)
             const memberBanner = document.getElementById('public-holiday-member-banner');
             const memberList = document.getElementById('public-holiday-member-list');
             const activeOrUpcoming = publicHolidays
@@ -2224,7 +2405,6 @@
                 }
             }
 
-            // 2. Management List in Panel 4
             const mgmList = document.getElementById('management-public-holiday-list');
             if (mgmList) {
                 if (publicHolidays.length === 0) {
@@ -2304,7 +2484,6 @@
                 }
             }
 
-            // Count ALL personal duties logged AFTER manual reset timestamp (No by-week filter!)
             const myDuties = dutyData.filter(d => d.officer === currentUser && getDutyTimestamp(d) > resetTs);
             let totalHours = 0;
             myDuties.forEach(d => {
@@ -2384,7 +2563,6 @@
                 return;
             }
 
-            // Check if start date is already a Cuti Umum
             const pubHol = getPublicHolidayOnDate(start);
             if (pubHol) {
                 showPhoneNotification('Sudah Cuti Umum!', `Tarikh ${start} adalah ${pubHol.name}. Anggota bercuti secara automatik tanpa perlu isi borang cuti.`, 'holiday', false);
@@ -2584,7 +2762,6 @@
             renderAttendanceAnalytics();
             renderPersonalProgress();
 
-            // Calculate current manual-cycle personal hours for Discord log
             const resetTs = Number(personalPieResets[currentFullUser.user] || 0);
             let personalCycleTotal = 0;
             dutyData.filter(d => d.officer === currentUser && getDutyTimestamp(d) > resetTs).forEach(d => {
@@ -2676,7 +2853,7 @@
             }).join('');
         }
 
-        // ==================== MANAGEMENT: APPROVALS & PERSONNEL ====================
+        // ==================== MANAGEMENT: APPROVALS, DEMO CLEANUP & PERSONNEL ====================
         function renderManagementLeaveApproval() {
             const container = document.getElementById('management-leave-approval-list');
             if (!container) return;
@@ -2750,7 +2927,7 @@
                 return;
             }
 
-            registeredUsers.push({ name, user, pass, unit });
+            registeredUsers.push({ name, user, pass, unit, isDemo: false });
             await saveToFirebase(true);
             populateLoginUsernames();
             renderManagementPersonnel();
@@ -2768,23 +2945,59 @@
             showPhoneNotification('Unit Dikemaskini', `${registeredUsers[index].name} ditukar ke unit ${newUnit}.`, 'info', false);
         }
 
-        function requestDeletePersonnel(index) {
-            if (registeredUsers.length <= 1) {
-                showPhoneNotification('Tidak Dibenarkan', 'Sekurang-kurangnya satu akaun mesti kekal.', 'error', false);
-                return;
-            }
-            const person = registeredUsers[index];
+        function requestDeleteAllDemoData() {
             openConfirmModal(
-                'Padam Akaun Anggota?',
-                `Akaun ${person.name} (@${person.user}) akan dipadam dari Firebase.`,
+                'Padam Akaun Demo Pengurusan?',
+                'Akaun demo Pengurusan akan dipadam secara kekal daripada Firebase. Jika anda sedang log masuk menggunakan akaun demo ini, sesi akan dilog keluar secara automatik.',
                 async () => {
-                    registeredUsers.splice(index, 1);
-                    await saveToFirebase(false);
+                    const isDeletingSelf = currentFullUser && (currentFullUser.isDemo || currentFullUser.user === DEMO_PENGURUSAN_USER.user);
+                    registeredUsers = registeredUsers.filter(u => !u.isDemo && u.user !== DEMO_PENGURUSAN_USER.user);
+                    demoDeleted = true;
+                    await saveToFirebase(true);
                     populateLoginUsernames();
                     renderManagementPersonnel();
                     renderAttendanceMatrix();
                     renderAttendanceAnalytics();
-                    showPhoneNotification('Akaun Dipadam', `${person.name} telah dikeluarkan.`, 'info', false);
+                    showPhoneNotification('Akaun Demo Dipadam', 'Akaun demo telah dikeluarkan dari Firebase.', 'info', false);
+                    if (isDeletingSelf) {
+                        setTimeout(() => handleLogout(), 900);
+                    }
+                },
+                'Ya, Padam Demo',
+                'rose'
+            );
+        }
+
+        function requestDeletePersonnel(index) {
+            const person = registeredUsers[index];
+            if (!person) return;
+
+            const isDemoPerson = Boolean(person.isDemo || person.user === DEMO_PENGURUSAN_USER.user);
+
+            // Allow deleting demo account even if it's the only account; protect non-demo last account
+            if (registeredUsers.length <= 1 && !isDemoPerson) {
+                showPhoneNotification('Tidak Dibenarkan', 'Sekurang-kurangnya satu akaun mesti kekal.', 'error', false);
+                return;
+            }
+
+            openConfirmModal(
+                isDemoPerson ? 'Padam Akaun Demo?' : 'Padam Akaun Anggota?',
+                `Akaun ${person.name} (@${person.user}) akan dipadam secara kekal dari Firebase.`,
+                async () => {
+                    const isDeletingSelf = currentFullUser && currentFullUser.user === person.user;
+                    registeredUsers.splice(index, 1);
+                    if (isDemoPerson) {
+                        demoDeleted = true;
+                    }
+                    await saveToFirebase(true);
+                    populateLoginUsernames();
+                    renderManagementPersonnel();
+                    renderAttendanceMatrix();
+                    renderAttendanceAnalytics();
+                    showPhoneNotification('Akaun Dipadam', `${person.name} telah dikeluarkan dari Firebase.`, 'info', false);
+                    if (isDeletingSelf) {
+                        setTimeout(() => handleLogout(), 900);
+                    }
                 },
                 'Padam',
                 'rose'
@@ -2794,7 +3007,15 @@
         function renderManagementPersonnel() {
             const container = document.getElementById('management-personnel-list');
             const badge = document.getElementById('personnel-total-badge');
+            const demoCleanupCard = document.getElementById('mgm-demo-cleanup-card');
+
             if (badge) badge.innerText = `${registeredUsers.length} Ahli`;
+
+            const hasDemoUser = registeredUsers.some(u => u.isDemo || u.user === DEMO_PENGURUSAN_USER.user);
+            if (demoCleanupCard) {
+                if (hasDemoUser) demoCleanupCard.classList.remove('hidden');
+                else demoCleanupCard.classList.add('hidden');
+            }
 
             if (registeredUsers.length === 0) {
                 container.innerHTML = `<div class="bg-white rounded-2xl p-5 text-center text-xs text-slate-400 italic border border-slate-200">Tiada anggota berdaftar.</div>`;
@@ -2804,17 +3025,21 @@
             const units = ['PENGURUSAN', 'JIPS', 'D7', 'D6', 'D4', 'D9'];
             container.innerHTML = registeredUsers.map((p, idx) => {
                 const unitOptions = units.map(u => `<option value="${u}" ${p.unit === u ? 'selected' : ''}>${u}</option>`).join('');
+                const isDemo = Boolean(p.isDemo || p.user === DEMO_PENGURUSAN_USER.user);
                 return `
-                    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-2">
+                    <div class="bg-white border ${isDemo ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200'} rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="font-extrabold text-xs text-slate-900 uppercase truncate">${escapeHtml(p.name)}</p>
+                            <div class="flex items-center gap-1.5">
+                                <p class="font-extrabold text-xs text-slate-900 uppercase truncate">${escapeHtml(p.name)}</p>
+                                ${isDemo ? '<span class="px-1.5 py-0.5 bg-amber-500 text-white text-[9px] font-extrabold rounded uppercase shrink-0">DEMO</span>' : ''}
+                            </div>
                             <p class="text-[11px] text-slate-500 font-mono">@${escapeHtml(p.user)} &bull; ••••••</p>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <select onchange="updatePersonnelUnit(${idx}, this.value)" class="px-2 py-1.5 rounded-xl bg-blue-50 text-blue-700 font-bold border border-blue-200 text-[11px]">
                                 ${unitOptions}
                             </select>
-                            <button onclick="requestDeletePersonnel(${idx})" class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center active:scale-95">
+                            <button onclick="requestDeletePersonnel(${idx})" class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center active:scale-95" title="Padam Akaun">
                                 <i class="fa-solid fa-trash-can text-xs"></i>
                             </button>
                         </div>
@@ -3037,14 +3262,12 @@
             const filteredKes = filterAndSortReports(kesReports, unitFilter, weekFilter, sortOrder);
             const filteredSitaan = filterAndSortReports(sitaanReports, unitFilter, weekFilter, sortOrder);
 
-            // Stats reflect active filters (Unit + Week)
             const allFiltered = [...filteredKes, ...filteredSitaan, ...filteredRakyat];
             const totalSelesai = allFiltered.filter(k => ((k.status || 'SELESAI').toUpperCase() === 'SELESAI')).length;
             const totalPending = allFiltered.filter(k => ['MASIH BERJALAN', 'TINDAKAN'].includes((k.status || '').toUpperCase())).length;
             document.getElementById('stat-kes-selesai').innerText = totalSelesai;
             document.getElementById('stat-kes-pending').innerText = totalPending;
 
-            // Render Rakyat Cards
             const listRakyat = document.getElementById('list-body-rakyat');
             if (filteredRakyat.length === 0) {
                 listRakyat.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 italic border border-slate-200">Tiada report rakyat ditemui bagi pilihan minggu/unit ini.</div>`;
@@ -3075,7 +3298,6 @@
                 }).join('');
             }
 
-            // Render Kes Cards
             const listKes = document.getElementById('list-body-kes');
             if (filteredKes.length === 0) {
                 listKes.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 italic border border-slate-200">Tiada report kes ditemui bagi pilihan minggu/unit ini.</div>`;
@@ -3107,7 +3329,6 @@
                 }).join('');
             }
 
-            // Render Sitaan Cards
             const listSitaan = document.getElementById('list-body-sitaan');
             if (filteredSitaan.length === 0) {
                 listSitaan.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 italic border border-slate-200">Tiada report sitaan ditemui bagi pilihan minggu/unit ini.</div>`;
@@ -3437,7 +3658,6 @@
                 weekRangeLabel.innerText = `${weekFilterStr}: ${formatShortDateMalay(weekRange.start)} – ${formatShortDateMalay(weekRange.end)}`;
             }
 
-            // Show Public Holiday Banner in Analytics if active on selected date
             const activeHoliday = getPublicHolidayOnDate(dateFilter);
             const phBadge = document.getElementById('analytics-public-holiday-badge');
             const phText = document.getElementById('analytics-public-holiday-text');
@@ -3492,7 +3712,6 @@
                         info: activeHoliday ? `Duty Cuti Umum (${dayHrs.toFixed(1)} Jam)` : `Log Duty (${dayHrs.toFixed(1)} Jam)`
                     });
                 } else if (activeHoliday) {
-                    // AUTOMATIC PUBLIC HOLIDAY FOR ALL MEMBERS
                     cutiCount++;
                     currentDailyLists.cuti.push({
                         name: person.name,
@@ -3521,7 +3740,6 @@
             document.getElementById('attendance-pie-chart').style.background =
                 `conic-gradient(from 0deg at 50% 50%, #4f46e5 0deg ${hadirDeg}deg, #2563eb ${hadirDeg}deg ${cutiDeg}deg, #f43f5e ${cutiDeg}deg 360deg)`;
 
-            // Weekly Team Analytics (Kept by-week for Team)
             let greenCount = 0;
             let redCount = 0;
             let teamWeeklyTotalHours = 0;
